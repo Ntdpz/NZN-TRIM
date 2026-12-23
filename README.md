@@ -1,8 +1,10 @@
+<p align="center">
+  <img src="assets/nzn-trim-owl-256.png" alt="NZN-TRIM geometric owl logo" width="112">
+</p>
+
 # NZN-TRIM
 
-NZN-TRIM is an offline Windows tool for trimming the start and end of an MP4 or MOV recording. It is designed for large files such as GoPro footage and exports encoded video and audio packets with FFmpeg stream copy.
-
-![NZN-TRIM showing a GoPro preview, playback controls, and the trim timeline](docs/NZN-TRIM-preview.png)
+NZN-TRIM is an MIT-licensed Windows app for trimming MP4 and MOV recordings offline. Preview and mark the part you want to keep, then export it with FFmpeg stream copy. NZN-TRIM is designed for large recordings such as GoPro footage.
 
 ## Download for Windows 10/11 x64
 
@@ -11,14 +13,18 @@ NZN-TRIM is an offline Windows tool for trimming the start and end of an MP4 or 
 | [NZN-TRIM.exe](https://github.com/Ntdpz/NZN-TRIM/releases/download/v1.1.0/NZN-TRIM.exe) | Single-file portable build. Open it directly. The embedded media tools unpack to a temporary folder and are removed on normal exit. |
 | [NZN-TRIM-Setup.exe](https://github.com/Ntdpz/NZN-TRIM/releases/download/v1.1.0/NZN-TRIM-Setup.exe) | Per-user installer with a Start menu shortcut and uninstall support in Windows Settings. |
 
-See the [v1.1.0 release](https://github.com/Ntdpz/NZN-TRIM/releases/tag/v1.1.0) for details. Sign in to GitHub with access to this repository to download either executable.
+See the [v1.1.0 release](https://github.com/Ntdpz/NZN-TRIM/releases/tag/v1.1.0) for release notes.
 
-## Use the application
+## Screenshot
 
-1. Open the single-file executable or complete setup. For the ZIP build, extract the full ZIP and keep the `bin` folder beside `NZN-TRIM.exe`.
-2. Open `NZN-TRIM.exe`. Click **Open video**, press **Ctrl+O**, or drop a single MP4 or MOV onto the window.
-3. Click **Play** or press **Space** to preview the video with sound. Pause and click the timeline to inspect a particular frame. Drag either purple handle to set a trim boundary or type seconds, `MM:SS.mmm`, or `HH:MM:SS.mmm` into the Start and End fields.
-4. Click **Export lossless**. Choose a new destination and name. Export progress and elapsed time appear in the window. Click **Cancel** to abandon the export.
+![NZN-TRIM showing a GoPro preview, playback controls, and the trim timeline](docs/NZN-TRIM-preview.png)
+
+## Quick start
+
+1. Open the portable EXE or install NZN-TRIM and launch it from the Start menu.
+2. Click **Open video**, press **Ctrl+O**, or drop an MP4 or MOV onto the window.
+3. Click **Play** or press **Space** to preview with sound. Pause to inspect a frame, then drag the purple handles or enter the Start and End times in seconds, `MM:SS.mmm`, or `HH:MM:SS.mmm`.
+4. Click **Export lossless** and choose a new destination. The app shows progress and elapsed time. Use **Cancel** to stop the export.
 
 The playhead shows the requested preview time. The timeline endpoints show original duration and the **Selected** field shows the requested duration. The final status shows the measured duration of the exported file. Use **Light theme** or **Dark theme** in the header. The app starts in the dark NZN profile palette.
 
@@ -116,4 +122,14 @@ FFmpeg writes to a staged file in the destination folder. The app verifies media
 | Output drive full or cannot write | Free space, use a writable folder, or use a drive that supports large files, such as NTFS or exFAT. |
 | FFmpeg reports a stream is incompatible with the container | Try the source container type. Export uses stream copy in both modes. |
 
-See the [performance report](docs/BENCHMARKS.md) for measured results and the [third-party notices](THIRD-PARTY-NOTICES.md) for license information.
+See the [performance report](docs/BENCHMARKS.md) for measured results.
+
+## Contributing
+
+Report bugs and feature requests in [GitHub Issues](https://github.com/Ntdpz/NZN-TRIM/issues). For a media issue, include the NZN-TRIM version, Windows version, container and codec, and the steps to reproduce it.
+
+To submit a pull request, build from source, run the checks in [Verify](#verify), and describe the change and how you tested it.
+
+## License
+
+NZN-TRIM's source code is available under the [MIT License](LICENSE). Bundled tools, dependencies and fonts are covered by their respective licenses. [Third-party notices](THIRD-PARTY-NOTICES.md)

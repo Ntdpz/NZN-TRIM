@@ -39,7 +39,7 @@ if ($LASTEXITCODE) { throw 'Release build failed' }
 New-Item -ItemType Directory -Force dist/portable/bin,dist/portable/docs | Out-Null
 Copy-Item target/release/nzn-trim.exe dist/portable/NZN-TRIM.exe
 Copy-Item bin/ffmpeg.exe,bin/ffprobe.exe,bin/LICENSE.txt,bin/GPL-3.0.txt dist/portable/bin
-Copy-Item README.md,THIRD-PARTY-NOTICES.md dist/portable
+Copy-Item README.md,LICENSE,THIRD-PARTY-NOTICES.md dist/portable
 Copy-Item docs/BENCHMARKS.md,docs/benchmark.ps1,docs/PACKAGING.md,docs/Rust-Licenses.html,docs/FFmpeg-buildconf.txt,docs/NZN-TRIM-preview.png dist/portable/docs
 Copy-Item -Recurse -Force docs/Font-Licenses dist/portable/docs
 Copy-Item -Recurse -Force docs/Rust-Std-Licenses dist/portable/docs
