@@ -14,8 +14,9 @@ Build a portable, offline Windows 10/11 x64 application to remove the head and t
 | FR-04 | Change start and end with timeline handles or timestamp fields. Show duration and validate the range. Warn about keyframe alignment. |
 | FR-05 | Select destination. Export video and audio with FFmpeg `-c copy`. Preserve source resolution, codec, cadence and encoded quality, with compatible audio, metadata and additional streams. Preserve the original file. |
 | FR-06 | Display progress and elapsed time. Allow cancellation. Keep the window responsive, clean incomplete outputs on failure or cancellation, and show actionable errors. |
+| FR-07 | On user request, check GitHub Releases for a newer stable version. Verify the downloaded asset against its release SHA-256 digest before installing it in place and restarting. Wait for active imports and exports before restarting. |
 
-Use a single native window with light and dark themes. Run without installation, administrator access, telemetry, analytics, a background service or internet access. Use bounded caching and no generated proxy video or temporary full-resolution input copy. Keep idle CPU and RAM low. Keep media tools in `bin/` and isolate media processing from GUI state.
+Use a single native window with light and dark themes. Import, playback and export work without installation, administrator access, telemetry, analytics, a background service or internet access. Updates contact GitHub only when requested. Use bounded caching and no generated proxy video or temporary full-resolution input copy. Keep idle CPU and RAM low. Keep media tools in `bin/` and isolate media processing from GUI state.
 
 ## Acceptance and delivery
 

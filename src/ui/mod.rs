@@ -46,6 +46,10 @@ struct ExportJob {
 }
 
 pub struct App {
+    #[cfg(windows)]
+    updater: crate::update::Updater,
+    #[cfg(windows)]
+    first_frame: bool,
     tools: Result<Tools, String>,
     p: Palette,
     dark: bool,
@@ -75,6 +79,10 @@ impl App {
         let tools = Tools::bundled();
         let status = tools.as_ref().err().map(|error| (error.clone(), true));
         let mut app = Self {
+            #[cfg(windows)]
+            updater: Default::default(),
+            #[cfg(windows)]
+            first_frame: true,
             tools,
             p,
             dark: true,
@@ -474,6 +482,10 @@ impl App {
                     self.dark = !self.dark;
                     self.p = Palette::apply(ui.ctx(), self.dark);
                 }
+                #[cfg(windows)]
+                if ui.button("Check for updates").clicked() {
+                    self.updater.open_and_check(ui.ctx());
+                }
                 if ui
                     .add_enabled(
                         self.export.is_none() && self.importing.is_none(),
@@ -739,6 +751,14 @@ impl eframe::App for App {
                         self.footer(ui);
                     });
             });
+        #[cfg(windows)]
+        {
+            if std::mem::take(&mut self.first_frame) {
+                crate::update::confirm_startup();
+            }
+            self.updater
+                .show(ctx, self.export.is_none() && self.importing.is_none());
+        }
     }
 }
 

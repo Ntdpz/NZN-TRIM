@@ -10,10 +10,16 @@ NZN-TRIM is an MIT-licensed Windows app for trimming MP4 and MOV recordings offl
 
 | Download | How it runs |
 | --- | --- |
-| [NZN-TRIM.exe](https://github.com/Ntdpz/NZN-TRIM/releases/download/v1.1.0/NZN-TRIM.exe) | Single-file portable build. Open it directly. The embedded media tools unpack to a temporary folder and are removed on normal exit. |
-| [NZN-TRIM-Setup.exe](https://github.com/Ntdpz/NZN-TRIM/releases/download/v1.1.0/NZN-TRIM-Setup.exe) | Per-user installer with a Start menu shortcut and uninstall support in Windows Settings. |
+| [NZN-TRIM.exe](https://github.com/Ntdpz/NZN-TRIM/releases/latest/download/NZN-TRIM.exe) | Single-file portable build. Open it directly. The embedded media tools unpack to a temporary folder and are removed on normal exit. |
+| [NZN-TRIM-Setup.exe](https://github.com/Ntdpz/NZN-TRIM/releases/latest/download/NZN-TRIM-Setup.exe) | Per-user installer with a Start menu shortcut and uninstall support in Windows Settings. |
 
-See the [v1.1.0 release](https://github.com/Ntdpz/NZN-TRIM/releases/tag/v1.1.0) for release notes.
+See the [latest release](https://github.com/Ntdpz/NZN-TRIM/releases/latest) for release notes.
+
+### Updating from the app
+
+Choose **Check for updates → Update & restart**. NZN-TRIM downloads and verifies the stable GitHub Release, waits for any active import or export, then updates the current installation and reopens. Save any trim work first. Portable updates need write access to the folder containing the executable.
+
+If your version has no **Check for updates** button, install a release that includes it once to enable future in-app updates.
 
 ## Screenshot
 

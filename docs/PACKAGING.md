@@ -43,7 +43,7 @@ Copy-Item README.md,LICENSE,THIRD-PARTY-NOTICES.md dist/portable
 Copy-Item docs/BENCHMARKS.md,docs/benchmark.ps1,docs/PACKAGING.md,docs/Rust-Licenses.html,docs/FFmpeg-buildconf.txt,docs/NZN-TRIM-preview.png dist/portable/docs
 Copy-Item -Recurse -Force docs/Font-Licenses dist/portable/docs
 Copy-Item -Recurse -Force docs/Rust-Std-Licenses dist/portable/docs
-tar.exe -a -cf dist/NZN-TRIM-v1.1.0-windows-x64.zip -C dist/portable .
+tar.exe -a -cf dist/NZN-TRIM-v1.1.1-windows-x64.zip -C dist/portable .
 if ($LASTEXITCODE) { throw 'ZIP creation failed' }
 ```
 
@@ -52,3 +52,8 @@ Extract the ZIP into a fresh folder and launch the executable from there. To mea
 ```powershell
 pwsh -File docs/benchmark.ps1 -Exe 'D:\NZN-TRIM\NZN-TRIM.exe'
 ```
+## In-app update compatibility
+
+Publish a stable GitHub Release with a `vMAJOR.MINOR.PATCH` tag matching the Cargo and installer versions. Attach the standalone `NZN-TRIM.exe` and the per-user `NZN-TRIM-Setup.exe` under those exact names. The updater requires GitHub to report a SHA-256 digest for each asset.
+
+Run `./tests/updater-smoke.ps1` from the repository root on Windows to verify portable replacement, restart, rollback and rejection of a mismatched digest using disposable executables.
