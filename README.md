@@ -1,0 +1,119 @@
+# NZN-TRIM
+
+NZN-TRIM is an offline Windows tool for trimming the start and end of an MP4 or MOV recording. It is designed for large files such as GoPro footage and exports encoded video and audio packets with FFmpeg stream copy.
+
+![NZN-TRIM showing a GoPro preview, playback controls, and the trim timeline](docs/NZN-TRIM-preview.png)
+
+## Download for Windows 10/11 x64
+
+| Download | How it runs |
+| --- | --- |
+| [NZN-TRIM.exe](https://github.com/Ntdpz/NZN-TRIM/releases/download/v1.1.0/NZN-TRIM.exe) | Single-file portable build. Open it directly. The embedded media tools unpack to a temporary folder and are removed on normal exit. |
+| [NZN-TRIM-Setup.exe](https://github.com/Ntdpz/NZN-TRIM/releases/download/v1.1.0/NZN-TRIM-Setup.exe) | Per-user installer with a Start menu shortcut and uninstall support in Windows Settings. |
+
+See the [v1.1.0 release](https://github.com/Ntdpz/NZN-TRIM/releases/tag/v1.1.0) for details. Sign in to GitHub with access to this repository to download either executable.
+
+## Use the application
+
+1. Open the single-file executable or complete setup. For the ZIP build, extract the full ZIP and keep the `bin` folder beside `NZN-TRIM.exe`.
+2. Open `NZN-TRIM.exe`. Click **Open video**, press **Ctrl+O**, or drop a single MP4 or MOV onto the window.
+3. Click **Play** or press **Space** to preview the video with sound. Pause and click the timeline to inspect a particular frame. Drag either purple handle to set a trim boundary or type seconds, `MM:SS.mmm`, or `HH:MM:SS.mmm` into the Start and End fields.
+4. Click **Export lossless**. Choose a new destination and name. Export progress and elapsed time appear in the window. Click **Cancel** to abandon the export.
+
+The playhead shows the requested preview time. The timeline endpoints show original duration and the **Selected** field shows the requested duration. The final status shows the measured duration of the exported file. Use **Light theme** or **Dark theme** in the header. The app starts in the dark NZN profile palette.
+
+### Frame preview and video playback
+
+**Play** starts from the playhead and uses the default Windows sound output. **Pause** keeps the playhead at its current position. Clicking the timeline, dragging a trim handle or seeking with the keyboard pauses playback and shows the selected frame. Press Play again to resume. At the end of the source, Play starts over. The app plays the first audio track when the source has one.
+
+The preview streams downscaled frames and audio through small buffers. The exported segment uses the original encoded video and audio streams.
+
+### Keyboard shortcuts
+
+| Key | Action |
+| --- | --- |
+| `Ctrl+O` | Open a video |
+| `Space` | Play or pause the preview |
+| `←` / `→` | Move the playhead by 1 second |
+| `Shift+←` / `Shift+→` | Move the playhead by 5 seconds |
+| `Home` / `End` | Jump to the beginning or end of the source |
+| `I` / `O` | Set the trim start or end to the playhead |
+| `Ctrl+E` | Open the export dialog for a valid selection |
+| `Esc` | Cancel an active export |
+
+Click outside the Start or End field to use playback, timeline and export shortcuts. Inside the fields, the arrow keys still edit the timestamp.
+
+The desktop icon and header feature a geometric owl designed for NZN-TRIM. Its violet and lavender brackets evoke the start and end handles on the trim timeline. The dark theme pairs navy `#0C1222` with purple `#7135BD` and lavender `#C197FF`. The light theme uses a pale lavender background `#F6F3FC` and a deeper purple accent `#6A30AB`.
+
+Stream copy starts from a usable keyframe near the requested start and may retain footage immediately before it. GOP structure, packet boundaries and track timing can change the exported duration. Average FPS in variable-frame-rate footage can differ when measured over a shorter segment because cadence is measured over the packets in that segment. [FFmpeg seeking and stream copy](https://ffmpeg.org/ffmpeg.html)
+
+Export retains GoPro `gpmd` telemetry when the selected container supports it. GoPro `fdsc` scene data is omitted and reported on success. For MP4, FFmpeg uses the source timecode tag to write the timecode track when present. Keep the original camera file if its native metadata structure is needed.
+
+## Build on Windows
+
+Install Rust stable with the `x86_64-pc-windows-msvc` toolchain and Visual Studio Build Tools with **Desktop development with C++** and a Windows SDK. The SDK builds the Windows icon resource. The executable uses the static C runtime. The target machine needs a Windows-compatible graphics driver for the native OpenGL UI.
+
+```powershell
+git clone https://github.com/Ntdpz/NZN-TRIM.git
+cd NZN-TRIM
+pwsh -File scripts/fetch-ffmpeg.ps1
+cargo build --release --locked
+```
+
+The fetch script verifies the pinned Windows x64 FFmpeg and FFprobe builds before placing them in `bin/`. The two release downloads already include both tools and run offline. See [third-party notices](THIRD-PARTY-NOTICES.md) for the builds and source references.
+
+Copy `target\release\nzn-trim.exe` to the portable folder as `NZN-TRIM.exe` and place `bin\ffmpeg.exe` and `bin\ffprobe.exe` in its sibling `bin` folder. See [packaging](docs/PACKAGING.md) for the single-file build, installer and ZIP commands. For development, `cargo run --locked` uses the project's `bin` as a fallback.
+
+## Verify
+
+```powershell
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+```
+
+The default tests generate short H.264 and AAC fixtures locally. They exercise Thai paths, preview, metadata, validation, keyframe cuts, packet identity, missing tools, corrupt input, cancellation and cleanup.
+
+Run the playback test on a PC with an active Windows sound output.
+
+```powershell
+cargo test --locked --test media previews_video_and_audio_from_a_seek_position -- --ignored
+```
+
+```powershell
+$env:NZN_GOPRO_SAMPLE = 'D:\Videos\original-gopro.mp4'
+cargo test --locked --test media original_gopro_tracks -- --ignored --nocapture
+$env:NZN_HEVC_SAMPLE = 'D:\Videos\hevc-with-audio.mov'
+cargo test --locked --test media hevc_mov -- --ignored --nocapture
+$env:NZN_LARGE_VIDEO = 'D:\Videos\large-gopro.mp4'
+cargo test --locked --test media large_gopro -- --ignored --nocapture
+```
+
+The GoPro track test expects H.264, AAC, `gpmd`, `tmcd` and `fdsc` in the original clip. The large-file test writes an output beside the input and cleans it up. Allow enough free space for the selected portion of the input.
+
+## Architecture
+
+| Path | Responsibility |
+| --- | --- |
+| `src/main.rs` | Native window, application icon and entry point |
+| `src/ui/` | Timeline, branding, dialogs and editing state |
+| `src/core/` | Cancellable background workers |
+| `src/media/` | FFprobe, bounded frame preview and playback, stream copy and staged output |
+| `src/models/`, `src/utils/` | Video and trim data, timestamp and size formatting |
+| `tests/`, `docs/` | Integration tests, packaging and benchmarks |
+
+FFmpeg writes to a staged file in the destination folder. The app verifies media streams with FFprobe and then commits the file without replacing any existing destination. The staged file is removed on normal failure, cancellation or app close.
+
+## Troubleshooting
+
+| Message or symptom | Action |
+| --- | --- |
+| Missing FFmpeg/FFprobe | Extract the entire ZIP. Check for both executables in the `bin` folder beside the app. |
+| Video metadata cannot be read | Test the source in a trusted player. Recopy it from the camera or storage card if the recording is incomplete. |
+| No frame at this time | Move the playhead earlier. Some files end with an audio or metadata tail. |
+| Audio output unavailable | Check the default sound output in Windows, then pause and resume the preview. |
+| Output already exists | Choose a new file name. |
+| Output drive full or cannot write | Free space, use a writable folder, or use a drive that supports large files, such as NTFS or exFAT. |
+| FFmpeg reports a stream is incompatible with the container | Try the source container type. Export uses stream copy in both modes. |
+
+See the [performance report](docs/BENCHMARKS.md) for measured results and the [third-party notices](THIRD-PARTY-NOTICES.md) for license information.
