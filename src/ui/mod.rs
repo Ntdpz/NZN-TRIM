@@ -1,4 +1,4 @@
-mod theme;
+pub(crate) mod theme;
 mod timeline;
 
 use std::{
@@ -471,8 +471,25 @@ impl App {
     fn header(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
             ui.image((self.logo.id(), vec2(40.0, 40.0)));
-            ui.label(RichText::new("NZN-TRIM").size(30.0).strong());
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                ui.label(RichText::new("NZN-TRIM").size(26.0).strong());
+                ui.label(
+                    RichText::new(concat!("Version ", env!("CARGO_PKG_VERSION")))
+                        .size(12.0)
+                        .color(self.p.muted),
+                );
+            });
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if ui
+                    .add_enabled(
+                        self.export.is_none() && self.importing.is_none(),
+                        primary("Open video", self.p),
+                    )
+                    .clicked()
+                {
+                    self.open_dialog(ui.ctx());
+                }
                 let theme = if self.dark {
                     "Light theme"
                 } else {
@@ -485,15 +502,6 @@ impl App {
                 #[cfg(windows)]
                 if ui.button("Check for updates").clicked() {
                     self.updater.open_and_check(ui.ctx());
-                }
-                if ui
-                    .add_enabled(
-                        self.export.is_none() && self.importing.is_none(),
-                        primary("Open video", self.p),
-                    )
-                    .clicked()
-                {
-                    self.open_dialog(ui.ctx());
                 }
             });
         });
@@ -756,8 +764,11 @@ impl eframe::App for App {
             if std::mem::take(&mut self.first_frame) {
                 crate::update::confirm_startup();
             }
-            self.updater
-                .show(ctx, self.export.is_none() && self.importing.is_none());
+            self.updater.show(
+                ctx,
+                self.p,
+                self.export.is_none() && self.importing.is_none(),
+            );
         }
     }
 }
@@ -786,7 +797,7 @@ fn timestamp_id(label: &str) -> egui::Id {
     egui::Id::new(("trim-timestamp", label))
 }
 
-fn primary(label: &str, palette: Palette) -> Button<'_> {
+pub(crate) fn primary(label: &str, palette: Palette) -> Button<'_> {
     Button::new(RichText::new(label).strong().color(Color32::WHITE))
         .fill(palette.button)
         .stroke(Stroke::NONE)

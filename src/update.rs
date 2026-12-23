@@ -6,9 +6,11 @@ use std::{
     sync::mpsc::{self, Receiver, TryRecvError},
 };
 
-use eframe::egui::{self, Context};
+use eframe::egui::{self, Align, Align2, Context, Frame, Layout, RichText, Stroke, vec2};
 use serde::Deserialize;
 use tempfile::TempDir;
+
+use crate::ui::{primary, theme::Palette};
 
 #[derive(Deserialize)]
 struct Release {
@@ -49,7 +51,7 @@ impl Updater {
         self.job = Some(background(ctx, check));
     }
 
-    pub fn show(&mut self, ctx: &Context, can_restart: bool) {
+    pub fn show(&mut self, ctx: &Context, palette: Palette, can_restart: bool) {
         let result = self.job.as_ref().and_then(|job| match job.try_recv() {
             Ok(result) => Some(result),
             Err(TryRecvError::Empty) => None,
@@ -60,7 +62,7 @@ impl Updater {
             match result {
                 Ok(ResultKind::Checked(release)) => {
                     self.status = match &release {
-                        Some(release) => format!("Version {} is available.", release.tag),
+                        Some(_) => "An update is available".into(),
                         None => "You have the latest version.".into(),
                     };
                     self.release = release;
@@ -82,28 +84,104 @@ impl Updater {
         let mut open = self.open;
         egui::Window::new("Software update")
             .open(&mut open)
+            .anchor(Align2::CENTER_CENTER, egui::Vec2::ZERO)
+            .default_width(388.0)
+            .default_height(0.0)
+            .frame(
+                Frame::window(&ctx.style())
+                    .fill(palette.panel)
+                    .stroke(Stroke::new(1.0_f32, palette.line))
+                    .corner_radius(14)
+                    .inner_margin(20),
+            )
             .collapsible(false)
             .resizable(false)
             .show(ctx, |ui| {
-                ui.label(format!("Installed version {}", env!("CARGO_PKG_VERSION")));
-                if !self.status.is_empty() {
-                    ui.label(&self.status);
-                }
-                if self.job.is_some() {
-                    ui.spinner();
-                } else if let Some(release) = self.release.take() {
-                    if ui
-                        .add_enabled(can_restart, egui::Button::new("Update & restart"))
-                        .on_disabled_hover_text("Wait for the current media task to finish.")
-                        .clicked()
-                    {
-                        self.status = format!("Downloading version {}…", release.tag);
-                        self.job = Some(background(ctx, move || download(release)));
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    let (icon, _) = ui.allocate_exact_size(vec2(40.0, 40.0), egui::Sense::hover());
+                    let center = icon.center();
+                    let painter = ui.painter();
+                    painter.rect_filled(icon, 10, palette.selected);
+                    let stroke = Stroke::new(2.0_f32, palette.accent);
+                    if self.job.is_some() {
+                        ui.put(icon, egui::Spinner::new().size(18.0).color(palette.accent));
                     } else {
-                        self.release = Some(release);
+                        painter.line_segment(
+                            [center - vec2(0.0, 8.0), center + vec2(0.0, 6.0)],
+                            stroke,
+                        );
+                        painter.line_segment(
+                            [center + vec2(-5.0, 1.0), center + vec2(0.0, 6.0)],
+                            stroke,
+                        );
+                        painter.line_segment(
+                            [center + vec2(5.0, 1.0), center + vec2(0.0, 6.0)],
+                            stroke,
+                        );
                     }
-                } else if self.download.is_none() && ui.button("Check for updates").clicked() {
-                    self.check_for_updates(ctx);
+                    ui.add(
+                        egui::Label::new(RichText::new(&self.status).size(19.0).strong()).wrap(),
+                    );
+                });
+                ui.add_space(8.0);
+                Frame::new()
+                    .fill(palette.bg)
+                    .corner_radius(10)
+                    .inner_margin(14)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.columns(if self.release.is_some() { 2 } else { 1 }, |columns| {
+                            columns[0].label(
+                                RichText::new("Installed version")
+                                    .size(12.0)
+                                    .color(palette.muted),
+                            );
+                            columns[0].label(
+                                RichText::new(env!("CARGO_PKG_VERSION")).size(21.0).strong(),
+                            );
+                            if let Some(release) = &self.release {
+                                columns[1].label(
+                                    RichText::new("Available version")
+                                        .size(12.0)
+                                        .color(palette.muted),
+                                );
+                                columns[1].label(
+                                    RichText::new(release.tag.trim_start_matches('v'))
+                                        .size(21.0)
+                                        .strong()
+                                        .color(palette.accent),
+                                );
+                            }
+                        });
+                    });
+                if self.release.is_some() && !can_restart {
+                    ui.label(
+                        RichText::new("Finish the current import or export before updating.")
+                            .color(palette.warning),
+                    );
+                }
+                if self.job.is_none() && self.download.is_none() {
+                    ui.add_space(8.0);
+                    ui.horizontal(|ui| {
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            let Some(release) = self.release.take() else {
+                                if ui.button("Check again").clicked() {
+                                    self.check_for_updates(ctx);
+                                }
+                                return;
+                            };
+                            if !ui
+                                .add_enabled(can_restart, primary("Update & restart", palette))
+                                .clicked()
+                            {
+                                self.release = Some(release);
+                                return;
+                            }
+                            self.status = format!("Downloading version {}…", release.tag);
+                            self.job = Some(background(ctx, move || download(release)));
+                        });
+                    });
                 }
             });
         self.open = open;
