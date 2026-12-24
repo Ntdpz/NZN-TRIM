@@ -6,14 +6,14 @@
 
 NZN-TRIM is an MIT-licensed Windows app for trimming MP4 and MOV recordings offline. Preview and mark the part you want to keep, then export it with FFmpeg stream copy. NZN-TRIM is designed for large recordings such as GoPro footage.
 
-## Download for Windows 10/11 x64
+## Download v1.2.0 for Windows 10/11 x64
 
 | Download | How it runs |
 | --- | --- |
-| [NZN-TRIM.exe](https://github.com/Ntdpz/NZN-TRIM/releases/latest/download/NZN-TRIM.exe) | Single-file portable build. Open it directly. The embedded media tools unpack to a temporary folder and are removed on normal exit. |
-| [NZN-TRIM-Setup.exe](https://github.com/Ntdpz/NZN-TRIM/releases/latest/download/NZN-TRIM-Setup.exe) | Per-user installer with a Start menu shortcut and uninstall support in Windows Settings. |
+| [NZN-TRIM.exe](https://github.com/Ntdpz/NZN-TRIM/releases/download/v1.2.0/NZN-TRIM.exe) | Single-file portable build. Open it directly. The embedded media tools unpack to a temporary folder and are removed on normal exit. |
+| [NZN-TRIM-Setup.exe](https://github.com/Ntdpz/NZN-TRIM/releases/download/v1.2.0/NZN-TRIM-Setup.exe) | Per-user installer with a Start menu shortcut and uninstall support in Windows Settings. |
 
-See the [latest release](https://github.com/Ntdpz/NZN-TRIM/releases/latest) for release notes.
+See the [v1.2.0 release notes](https://github.com/Ntdpz/NZN-TRIM/releases/tag/v1.2.0) or check the [latest release](https://github.com/Ntdpz/NZN-TRIM/releases/latest).
 
 ### Updating from the app
 
@@ -23,7 +23,7 @@ If your version has no **Check for updates** button, install a release that incl
 
 ## Screenshot
 
-![NZN-TRIM showing a GoPro preview, playback controls, and the trim timeline](docs/NZN-TRIM-preview.png)
+![NZN-TRIM v1.2.0 in the amber dark theme, showing the video drop area and Open video button](docs/NZN-TRIM-preview.png)
 
 ## Quick start
 
