@@ -29,7 +29,7 @@ If your version has no **Check for updates** button, install a release that incl
 
 1. Open the portable EXE or install NZN-TRIM and launch it from the Start menu.
 2. Click **Open video**, press **Ctrl+O**, or drop an MP4 or MOV onto the window.
-3. Click **Play** or press **Space** to preview with sound. Pause to inspect a frame, then drag the purple handles or enter the Start and End times in seconds, `MM:SS.mmm`, or `HH:MM:SS.mmm`.
+3. Click **Play** or press **Space** to preview with sound. Pause to inspect a frame, then drag the orange handles or enter the Start and End times in seconds, `MM:SS.mmm`, or `HH:MM:SS.mmm`.
 4. Click **Export lossless** and choose a new destination. The app shows progress and elapsed time. Use **Cancel** to stop the export.
 
 The playhead shows the requested preview time. The timeline endpoints show original duration and the **Selected** field shows the requested duration. The final status shows the measured duration of the exported file. Use **Light theme** or **Dark theme** in the header. The app starts in the dark NZN profile palette.
@@ -55,7 +55,7 @@ The preview streams downscaled frames and audio through small buffers. The expor
 
 Click outside the Start or End field to use playback, timeline and export shortcuts. Inside the fields, the arrow keys still edit the timestamp.
 
-The desktop icon and header feature a geometric owl designed for NZN-TRIM. Its violet and lavender brackets evoke the start and end handles on the trim timeline. The dark theme pairs navy `#0C1222` with purple `#7135BD` and lavender `#C197FF`. The light theme uses a pale lavender background `#F6F3FC` and a deeper purple accent `#6A30AB`.
+The desktop icon and header feature a geometric owl designed for NZN-TRIM. Its orange and amber brackets evoke the start and end handles on the trim timeline. The dark theme uses amber `#FFB454` on charcoal `#17191C`. The light theme uses burnt orange `#9A4315` on soft gray `#F5F5F4`.
 
 Stream copy starts from a usable keyframe near the requested start and may retain footage immediately before it. GOP structure, packet boundaries and track timing can change the exported duration. Average FPS in variable-frame-rate footage can differ when measured over a shorter segment because cadence is measured over the packets in that segment. [FFmpeg seeking and stream copy](https://ffmpeg.org/ffmpeg.html)
 

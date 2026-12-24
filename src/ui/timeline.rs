@@ -118,7 +118,7 @@ impl Timeline {
         );
         response
             .on_hover_cursor(egui::CursorIcon::ResizeHorizontal)
-            .on_hover_text("Drag the purple handles to trim. Click to seek.\n← / →  Seek 1 second  •  Shift+← / →  Seek 5 seconds\nHome / End  Jump to source boundaries  •  I / O  Set trim boundaries");
+            .on_hover_text("Drag the orange handles to trim. Click to seek.\n← / →  Seek 1 second  •  Shift+← / →  Seek 5 seconds\nHome / End  Jump to source boundaries  •  I / O  Set trim boundaries");
         *seek != previous
     }
 }

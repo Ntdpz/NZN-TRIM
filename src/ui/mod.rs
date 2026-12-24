@@ -713,7 +713,7 @@ impl App {
                     }
                     ui.label(
                         RichText::new(
-                            "Keyframe cutting can shift the exported start and duration.",
+                            "⚠ Keyframe cutting can shift the exported start and duration.",
                         )
                         .size(12.0)
                         .color(self.p.warning),
@@ -798,8 +798,8 @@ fn timestamp_id(label: &str) -> egui::Id {
 }
 
 pub(crate) fn primary(label: &str, palette: Palette) -> Button<'_> {
-    Button::new(RichText::new(label).strong().color(Color32::WHITE))
-        .fill(palette.button)
+    Button::new(RichText::new(label).strong().color(palette.button_text))
+        .fill(palette.accent)
         .stroke(Stroke::NONE)
         .corner_radius(7)
 }

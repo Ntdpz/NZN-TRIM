@@ -43,7 +43,7 @@ Copy-Item README.md,LICENSE,THIRD-PARTY-NOTICES.md dist/portable
 Copy-Item docs/BENCHMARKS.md,docs/benchmark.ps1,docs/PACKAGING.md,docs/Rust-Licenses.html,docs/FFmpeg-buildconf.txt,docs/NZN-TRIM-preview.png dist/portable/docs
 Copy-Item -Recurse -Force docs/Font-Licenses dist/portable/docs
 Copy-Item -Recurse -Force docs/Rust-Std-Licenses dist/portable/docs
-tar.exe -a -cf dist/NZN-TRIM-v1.1.3-windows-x64.zip -C dist/portable .
+tar.exe -a -cf dist/NZN-TRIM-v1.2.0-windows-x64.zip -C dist/portable .
 if ($LASTEXITCODE) { throw 'ZIP creation failed' }
 ```
 

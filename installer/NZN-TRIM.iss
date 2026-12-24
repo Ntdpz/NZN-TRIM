@@ -2,8 +2,8 @@
 AppId=NZN-TRIM
 AppName=NZN-TRIM
 AppVerName=NZN-TRIM
-AppVersion=1.1.3
-VersionInfoVersion=1.1.3.0
+AppVersion=1.2.0
+VersionInfoVersion=1.2.0.0
 AppPublisher=NZN
 DefaultDirName={localappdata}\Programs\NZN-TRIM
 PrivilegesRequired=lowest
