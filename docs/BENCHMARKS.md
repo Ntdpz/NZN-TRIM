@@ -20,6 +20,16 @@ Windows 11 Pro x64 (build 26300), Intel Core Ultra 9 275HX, Intel Graphics and N
 
 Fresh process startup was measured from the extracted portable ZIP until a visible main window handle existed. The first process launch measurement did not flush the OS page cache. Memory was sampled after three idle seconds with no media loaded and no child FFmpeg processes. Reproduce using [benchmark.ps1](benchmark.ps1). The screenshot shows version 1.1.0 running with the GoPro HERO8 sample.
 
+## Compare idle performance
+
+From the repository root in an interactive PowerShell session, compare two builds of the same package type on the same Windows machine:
+
+```powershell
+pwsh -File tests/idle-performance.ps1 -BaselineExe 'D:\baseline\NZN-TRIM.exe' -Exe 'D:\candidate\NZN-TRIM.exe' -MeasureGraphics -ReportOnly
+```
+
+The test alternates launch order and records the executable hashes. Omit `-BaselineExe` to check one build. Omit `-ReportOnly` to fail when any candidate run reaches 80,000,000 bytes of idle working set or 2,000 milliseconds of startup time. `-MeasureGraphics` counts resident pages in recognized graphics DLLs through [QueryWorkingSetEx](https://learn.microsoft.com/en-us/windows/win32/api/psapi/nf-psapi-queryworkingsetex). The DLL figures exclude driver heap allocations and GPU memory.
+
 ## Media verification
 
 - The original HERO5 sample trimmed successfully with video, audio, `gpmd` telemetry and timecode. V1 omits the unsupported `fdsc` scene track and reports it after export.

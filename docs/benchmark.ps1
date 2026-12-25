@@ -2,7 +2,8 @@ param(
     [Parameter(Mandatory)]
     [string]$Exe,
     [ValidateRange(1, 20)]
-    [int]$Runs = 3
+    [int]$Runs = 3,
+    [scriptblock]$InspectIdleProcess
 )
 
 $ErrorActionPreference = 'Stop'
@@ -21,13 +22,19 @@ for ($run = 1; $run -le $Runs; $run++) {
         $watch.Stop()
         Start-Sleep -Seconds 3
         $process.Refresh()
-        [pscustomobject]@{
+        if ($process.HasExited) { throw "The app closed before the idle sample." }
+        $sample = [ordered]@{
             Run = $run
             StartupMs = $watch.ElapsedMilliseconds
+            WorkingSetBytes = $process.WorkingSet64
             WorkingSetMiB = [math]::Round($process.WorkingSet64 / 1MB, 2)
             PrivateMiB = [math]::Round($process.PrivateMemorySize64 / 1MB, 2)
             ExeBytes = (Get-Item -LiteralPath $exePath).Length
         }
+        if ($InspectIdleProcess) {
+            $sample.IdleDetails = @(& $InspectIdleProcess $process)
+        }
+        [pscustomobject]$sample
     } finally {
         if (!$process.HasExited) {
             $null = $process.CloseMainWindow()

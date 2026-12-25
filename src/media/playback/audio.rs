@@ -19,7 +19,7 @@ use crate::{
     models::Video,
 };
 
-use super::{input_command, read_block, send_bounded};
+use super::{read_block, send_bounded};
 
 pub(super) struct Output {
     stream: cpal::Stream,
@@ -95,7 +95,7 @@ impl Output {
         .map_err(|error| format!("Cannot open the audio device. {error}"))?;
 
         let stop_after = video.duration - origin;
-        let mut command = input_command(tools, video, origin, "1");
+        let mut command = tools.preview_input(video, origin, "1");
         command.args([
             "-map",
             "0:a:0",
@@ -155,6 +155,13 @@ impl Output {
             timing,
             stream_errors,
         })
+    }
+
+    pub(super) fn stop(mut self) -> Option<Worker<()>> {
+        if let Some(worker) = &self.worker {
+            worker.cancel();
+        }
+        self.worker.take()
     }
 
     pub(super) fn ready(&self) -> bool {

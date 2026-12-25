@@ -40,6 +40,10 @@ impl<T: Send + 'static> Worker<T> {
         self.cancelled.load(Ordering::Relaxed)
     }
 
+    pub(crate) fn is_finished(&self) -> bool {
+        self.thread.as_ref().is_none_or(JoinHandle::is_finished)
+    }
+
     pub fn poll(&self) -> Option<Result<T, String>> {
         match self.result.try_recv() {
             Ok(result) => Some(result),

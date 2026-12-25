@@ -7,6 +7,17 @@ mod update;
 use eframe::egui::{IconData, ViewportBuilder};
 
 fn main() -> eframe::Result {
+    #[cfg(feature = "standalone")]
+    if std::env::args_os().nth(1).as_deref()
+        == Some(std::ffi::OsStr::new("--verify-embedded-tools"))
+    {
+        if let Err(error) = nzn_trim::media::Tools::verify_embedded_tools() {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
+
     let mark = ui::brand_mark();
     let icon = IconData {
         rgba: mark.as_raw().clone(),

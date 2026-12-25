@@ -7,6 +7,7 @@ use std::{
     fs,
     io::{BufRead, BufReader},
     path::{Path, PathBuf},
+    process::Command,
     sync::atomic::{AtomicBool, AtomicU64, Ordering},
     time::Duration,
 };
@@ -78,6 +79,49 @@ impl Tools {
         Ok(())
     }
 
+    #[cfg(feature = "standalone")]
+    pub fn verify_embedded_tools() -> Result<(), String> {
+        let tools = Self::bundled()?;
+        for (name, path) in [("ffmpeg", &tools.ffmpeg), ("ffprobe", &tools.ffprobe)] {
+            let mut command = process::command(path);
+            command.arg("-version");
+            let version = process::capture(
+                command,
+                &AtomicBool::new(false),
+                Duration::from_secs(10),
+                64 * 1024,
+            )?;
+            if !version.starts_with(format!("{name} version ").as_bytes()) {
+                return Err(format!(
+                    "Unexpected version output from the embedded {name}."
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    fn preview_input(&self, video: &Video, timestamp: f64, threads: &str) -> Command {
+        let mut command = process::command(&self.ffmpeg);
+        command
+            .args([
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-nostdin",
+                "-protocol_whitelist",
+                "file,pipe",
+                "-threads",
+                threads,
+                "-ss",
+                &format!("{timestamp:.6}"),
+                "-f",
+                "mov",
+                "-i",
+            ])
+            .arg(&video.path);
+        command
+    }
+
     pub fn probe(&self, path: &Path, stop: &AtomicBool) -> Result<Video, String> {
         extension(path)?;
         let path = path
@@ -146,41 +190,24 @@ impl Tools {
     ) -> Result<image::RgbaImage, String> {
         let tail = (1.0 / video.fps.max(1.0)).min(video.duration * 0.5);
         let timestamp = timestamp.clamp(0.0, video.duration - tail);
-        let mut command = process::command(&self.ffmpeg);
-        command
-            .args([
-                "-hide_banner",
-                "-loglevel",
-                "error",
-                "-nostdin",
-                "-protocol_whitelist",
-                "file,pipe",
-                "-threads",
-                "2",
-                "-ss",
-                &format!("{timestamp:.6}"),
-                "-f",
-                "mov",
-                "-i",
-            ])
-            .arg(&video.path)
-            .args([
-                "-map",
-                &format!("0:{}", video.stream),
-                "-frames:v",
-                "1",
-                "-filter_threads",
-                "1",
-                "-vf",
-                "scale=w='min(640,iw)':h='min(360,ih)':force_original_aspect_ratio=decrease",
-                "-threads",
-                "1",
-                "-c:v",
-                "png",
-                "-f",
-                "image2pipe",
-                "pipe:1",
-            ]);
+        let mut command = self.preview_input(video, timestamp, "2");
+        command.args([
+            "-map",
+            &format!("0:{}", video.stream),
+            "-frames:v",
+            "1",
+            "-filter_threads",
+            "1",
+            "-vf",
+            "scale=w='min(640,iw)':h='min(360,ih)':force_original_aspect_ratio=decrease",
+            "-threads",
+            "1",
+            "-c:v",
+            "png",
+            "-f",
+            "image2pipe",
+            "pipe:1",
+        ]);
         let bytes = process::capture(command, stop, Duration::from_secs(20), 2 * 1024 * 1024)?;
         if bytes.is_empty() {
             return Err("No frame at this time. Move the playhead slightly earlier.".into());
@@ -200,22 +227,7 @@ impl Tools {
     ) -> Result<Exported, String> {
         let range = range.validate(video.duration)?;
         let suffix = extension(output)?;
-        if output.try_exists().map_err(|error| error.to_string())? {
-            return Err("That file already exists. Choose a new output filename.".into());
-        }
-        let parent = output
-            .parent()
-            .filter(|p| !p.as_os_str().is_empty())
-            .unwrap_or(Path::new("."));
-        let parent = parent
-            .canonicalize()
-            .map_err(|error| format!("Choose an existing output folder. {error}"))?;
-        let output = parent.join(output.file_name().ok_or("Choose an output filename.")?);
-        let staging = tempfile::Builder::new()
-            .prefix(".nzn-trim-")
-            .suffix(&format!(".{suffix}"))
-            .tempfile_in(parent)
-            .map_err(|error| format!("Cannot write to the output folder. {error}"))?;
+        let output = ExportOutput::prepare(output, suffix)?;
         // Only the owned staging file is passed to FFmpeg, even if the destination appears mid-export.
         let mut command = process::command(&self.ffmpeg);
         command
@@ -260,7 +272,7 @@ impl Tools {
                 "-movflags",
                 "use_metadata_tags",
             ])
-            .arg(staging.path());
+            .arg(output.staging.path());
         process::run(command, stop, None, |reader| {
             for line in BufReader::new(reader).lines() {
                 let line = line?;
@@ -273,7 +285,7 @@ impl Tools {
             }
             Ok(())
         })?;
-        let exported = self.probe(staging.path(), stop)?;
+        let exported = self.probe(output.staging.path(), stop)?;
         if exported.codec != video.codec
             || exported.width != video.width
             || exported.height != video.height
@@ -287,17 +299,59 @@ impl Tools {
         if stop.load(Ordering::Relaxed) {
             return Err(CANCELLED.into());
         }
-        staging.persist_noclobber(&output).map_err(|error| {
-            format!(
-                "Could not save the output. Use a new name in a writable folder. {}",
-                error.error
-            )
-        })?;
         Ok(Exported {
-            path: output,
+            path: output.publish()?,
             duration: exported.duration,
             omitted_scene_data,
         })
+    }
+}
+
+struct ExportOutput {
+    destination: PathBuf,
+    staging: tempfile::NamedTempFile,
+}
+
+impl ExportOutput {
+    fn prepare(destination: &Path, suffix: &str) -> Result<Self, String> {
+        if destination
+            .try_exists()
+            .map_err(|error| error.to_string())?
+        {
+            return Err("That file already exists. Choose a new output filename.".into());
+        }
+        let parent = destination
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."))
+            .canonicalize()
+            .map_err(|error| format!("Choose an existing output folder. {error}"))?;
+        let destination = parent.join(
+            destination
+                .file_name()
+                .ok_or("Choose an output filename.")?,
+        );
+        let staging = tempfile::Builder::new()
+            .prefix(".nzn-trim-")
+            .suffix(&format!(".{suffix}"))
+            .tempfile_in(parent)
+            .map_err(|error| format!("Cannot write to the output folder. {error}"))?;
+        Ok(Self {
+            destination,
+            staging,
+        })
+    }
+
+    fn publish(self) -> Result<PathBuf, String> {
+        self.staging
+            .persist_noclobber(&self.destination)
+            .map_err(|error| {
+                format!(
+                    "Could not save the output. Use a new name in a writable folder. {}",
+                    error.error
+                )
+            })?;
+        Ok(self.destination)
     }
 }
 
@@ -349,4 +403,24 @@ fn rate(value: Option<&str>) -> Option<f64> {
     let (num, den) = value?.split_once('/')?;
     let rate = num.parse::<f64>().ok()? / den.parse::<f64>().ok()?;
     (rate.is_finite() && rate > 0.0).then_some(rate)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn publishing_preserves_a_destination_created_after_staging() {
+        let directory = tempfile::tempdir().unwrap();
+        let destination = directory.path().join("trim.mp4");
+        let output = ExportOutput::prepare(&destination, "mp4").unwrap();
+        let staged_path = output.staging.path().to_owned();
+        fs::write(&staged_path, b"staged export").unwrap();
+
+        fs::write(&destination, b"another process's file").unwrap();
+
+        assert!(output.publish().is_err());
+        assert_eq!(fs::read(&destination).unwrap(), b"another process's file");
+        assert!(!staged_path.exists());
+    }
 }

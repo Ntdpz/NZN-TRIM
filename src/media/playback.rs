@@ -2,7 +2,6 @@ mod audio;
 
 use std::{
     io::{self, Read},
-    process::Command,
     sync::{
         atomic::{AtomicBool, Ordering},
         mpsc::{Receiver, SyncSender, TrySendError, sync_channel},
@@ -30,6 +29,7 @@ pub struct Playback {
     frames: Receiver<Frame>,
     next_frame: Option<Frame>,
     audio: Option<audio::Output>,
+    stopping_audio: Option<Worker<()>>,
     warning: Option<String>,
     started: bool,
     silent_clock: Option<(Instant, f64)>,
@@ -48,6 +48,16 @@ pub struct Update {
     pub finished: bool,
 }
 
+pub struct StoppingPlayback {
+    workers: [Option<Worker<()>>; 2],
+}
+
+impl StoppingPlayback {
+    pub fn is_finished(&self) -> bool {
+        self.workers.iter().flatten().all(Worker::is_finished)
+    }
+}
+
 impl Playback {
     pub fn start(tools: Tools, video: &Video, position: f64) -> Self {
         let origin = if position >= video.duration - 1.0 / FRAMES_PER_SECOND {
@@ -55,7 +65,7 @@ impl Playback {
         } else {
             position
         };
-        let mut command = input_command(&tools, video, origin, "2");
+        let mut command = tools.preview_input(video, origin, "2");
         command.args([
             "-map",
             &format!("0:{}", video.stream),
@@ -120,10 +130,27 @@ impl Playback {
             frames,
             next_frame: None,
             audio,
+            stopping_audio: None,
             warning,
             started: false,
             silent_clock: None,
             elapsed: 0.0,
+        }
+    }
+
+    /// Cancel decoding and return the workers so the UI can poll for cleanup.
+    pub fn stop(mut self) -> StoppingPlayback {
+        if let Some(worker) = &self.video_worker {
+            worker.cancel();
+        }
+        StoppingPlayback {
+            workers: [
+                self.video_worker.take(),
+                self.audio
+                    .take()
+                    .and_then(audio::Output::stop)
+                    .or_else(|| self.stopping_audio.take()),
+            ],
         }
     }
 
@@ -201,34 +228,14 @@ impl Playback {
     }
 
     fn use_silent_clock(&mut self, warning: Option<String>) {
-        self.audio = None;
+        if let Some(audio) = self.audio.take() {
+            self.stopping_audio = audio.stop();
+        }
         self.silent_clock = Some((Instant::now(), self.elapsed));
         if warning.is_some() {
             self.warning = warning;
         }
     }
-}
-
-fn input_command(tools: &Tools, video: &Video, origin: f64, threads: &str) -> Command {
-    let mut command = process::command(&tools.ffmpeg);
-    command
-        .args([
-            "-hide_banner",
-            "-loglevel",
-            "error",
-            "-nostdin",
-            "-protocol_whitelist",
-            "file,pipe",
-            "-threads",
-            threads,
-            "-ss",
-            &format!("{origin:.6}"),
-            "-f",
-            "mov",
-            "-i",
-        ])
-        .arg(&video.path);
-    command
 }
 
 fn read_block(reader: &mut impl Read, bytes: &mut [u8]) -> io::Result<usize> {
@@ -256,4 +263,45 @@ fn send_bounded<T>(sender: &SyncSender<T>, mut item: T, stop: &AtomicBool) -> bo
         }
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stop_returns_before_the_decoder_finishes_cleanup() {
+        let (cancelled, observe_cancel) = sync_channel(1);
+        let (release, wait_for_release) = sync_channel(1);
+        let worker = Worker::start(
+            move |stop| {
+                while !stop.load(Ordering::Relaxed) {
+                    thread::sleep(Duration::from_millis(1));
+                }
+                let _ = cancelled.send(());
+                let _ = wait_for_release.recv_timeout(Duration::from_secs(5));
+                Ok(())
+            },
+            || {},
+        );
+        let playback = Playback {
+            origin: 0.0,
+            duration: 1.0,
+            preparing_since: Instant::now(),
+            video_worker: Some(worker),
+            frames: sync_channel(1).1,
+            next_frame: None,
+            audio: None,
+            stopping_audio: None,
+            warning: None,
+            started: false,
+            silent_clock: None,
+            elapsed: 0.0,
+        };
+
+        let stopping = playback.stop();
+        observe_cancel.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert!(!stopping.is_finished());
+        release.send(()).unwrap();
+    }
 }

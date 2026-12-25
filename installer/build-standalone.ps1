@@ -1,11 +1,17 @@
+param(
+    [string]$OutputPath = (Join-Path (Split-Path $PSScriptRoot) 'dist/NZN-TRIM.exe')
+)
+
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
+$destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath)
+$outputFolder = [IO.Path]::GetDirectoryName($destination)
 Push-Location $root
 try {
     cargo build --release --locked --features standalone
     if ($LASTEXITCODE) { throw 'Standalone build failed' }
-    New-Item -ItemType Directory -Force dist | Out-Null
-    $staged = Join-Path $root ('dist/.nzn-trim-' + [guid]::NewGuid().ToString('N'))
+    [void][IO.Directory]::CreateDirectory($outputFolder)
+    $staged = Join-Path $outputFolder ('.nzn-trim-' + [guid]::NewGuid().ToString('N') + '.exe')
     try {
         Copy-Item -LiteralPath target/release/nzn-trim.exe -Destination $staged
         $app = [IO.File]::Open($staged, [IO.FileMode]::Append, [IO.FileAccess]::Write)
@@ -31,7 +37,10 @@ try {
         } finally {
             $app.Dispose()
         }
-        $destination = Join-Path $root 'dist/NZN-TRIM.exe'
+        $check = Start-Process -FilePath $staged -ArgumentList '--verify-embedded-tools' -WindowStyle Hidden -PassThru -Wait
+        if ($check.ExitCode -ne 0) {
+            throw "The staged standalone executable could not run its embedded FFmpeg and FFprobe (exit code $($check.ExitCode))."
+        }
         [IO.File]::Move($staged, $destination, $true)
     } finally {
         if (Test-Path -LiteralPath $staged) { Remove-Item -LiteralPath $staged }

@@ -1,6 +1,58 @@
 $ErrorActionPreference = 'Stop'
 $root = Join-Path ([IO.Path]::GetTempPath()) ('nzn-update-smoke-' + [guid]::NewGuid())
 $null = New-Item -ItemType Directory -Path $root
+$hostExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+$updater = Get-Content -Raw -LiteralPath (Join-Path (Split-Path $PSScriptRoot) 'src/update.ps1')
+
+$mockRelease = @'
+function Invoke-RestMethod {
+    $base = 'https://github.com/Ntdpz/NZN-TRIM/releases/download/v2.0.0'
+    @{
+        tag_name = 'v2.0.0'
+        draft = $false
+        prerelease = $false
+        assets = @(
+            @{
+                name = 'NZN-TRIM.exe'
+                state = 'uploaded'
+                digest = 'sha256:' + ('1' * 64)
+                browser_download_url = "$base/NZN-TRIM.exe"
+            },
+            @{
+                name = 'NZN-TRIM-Setup.exe'
+                state = 'uploaded'
+                digest = 'sha256:' + ('2' * 64)
+                browser_download_url = "$base/NZN-TRIM-Setup.exe"
+            }
+        )
+    }
+}
+function Get-ItemProperty {
+    [CmdletBinding()]
+    param([string]$LiteralPath)
+    @{ InstallLocation = $env:NZN_UPDATE_TEST_INSTALL_LOCATION }
+}
+'@
+$check = $mockRelease + [Environment]::NewLine + $updater
+$env:NZN_UPDATE_TEST_INSTALL_LOCATION = Join-Path $root 'installed'
+$env:NZN_UPDATE_ACTION = 'check'
+$env:NZN_UPDATE_VERSION = '1.2.0'
+$cases = @(
+    @{ Target = (Join-Path $root 'portable\NZN-TRIM.exe'); Name = 'NZN-TRIM.exe'; Hash = '1' * 64 },
+    @{ Target = (Join-Path $env:NZN_UPDATE_TEST_INSTALL_LOCATION 'NZN-TRIM.exe'); Name = 'NZN-TRIM-Setup.exe'; Hash = '2' * 64 }
+)
+foreach ($case in $cases) {
+    $env:NZN_UPDATE_TARGET = $case.Target
+    $json = & $hostExe -NoProfile -NonInteractive -Command $check
+    if ($LASTEXITCODE) { throw "Update check failed for $($case.Target)." }
+    $release = $json | ConvertFrom-Json
+    if ($release.tag -cne 'v2.0.0' -or $release.name -cne $case.Name -or $release.hash -cne $case.Hash) {
+        throw "Expected the release asset $($case.Name) for $($case.Target)."
+    }
+    "$($case.Name) selected for $($case.Target)."
+}
+Remove-Item Env:NZN_UPDATE_TEST_INSTALL_LOCATION
+
 $work = New-Item -ItemType Directory -Path (Join-Path $root 'work')
 $env:NZN_UPDATE_ACTION = 'apply'
 $env:NZN_UPDATE_TARGET = Join-Path $root 'แอป Test.exe'
@@ -19,11 +71,10 @@ if ($LASTEXITCODE) { throw 'Old fixture compilation failed.' }
 rustc --crate-name fixture $source -o $new
 if ($LASTEXITCODE) { throw 'New fixture compilation failed.' }
 
-$script = (Get-Content -Raw src/update.ps1).Replace(
+$script = $updater.Replace(
     "[void][Windows.Forms.MessageBox]::Show(" + '$_.Exception.Message' + ", 'NZN-TRIM update')",
     '[Console]::Error.WriteLine($_.Exception.Message)'
 )
-$hostExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 Copy-Item -LiteralPath $old -Destination $env:NZN_UPDATE_TARGET
 Copy-Item -LiteralPath $new -Destination $env:NZN_UPDATE_ASSET
 $env:NZN_UPDATE_HASH = (Get-FileHash -LiteralPath $new).Hash

@@ -39,10 +39,10 @@
 
 | ไฟล์ | วิธีเปิดใช้งาน |
 | --- | --- |
-| [NZN-TRIM.exe](https://github.com/Ntdpz/NZN-TRIM/releases/download/v1.2.0/NZN-TRIM.exe) | แบบพกพา เปิดไฟล์ได้ทันที แอปแตกเครื่องมือที่ฝังมาไว้ในโฟลเดอร์ชั่วคราวและลบออกเมื่อปิดตามปกติ |
-| [NZN-TRIM-Setup.exe](https://github.com/Ntdpz/NZN-TRIM/releases/download/v1.2.0/NZN-TRIM-Setup.exe) | ตัวติดตั้งสำหรับบัญชีผู้ใช้ปัจจุบัน มีทางลัดในเมนู Start และถอนการติดตั้งได้จาก Windows Settings |
+| [NZN-TRIM.exe](https://github.com/Ntdpz/NZN-TRIM/releases/download/v1.2.1/NZN-TRIM.exe) | แบบพกพา เปิดไฟล์ได้ทันที แอปแตกเครื่องมือที่ฝังมาไว้ในโฟลเดอร์ชั่วคราวและลบออกเมื่อปิดตามปกติ |
+| [NZN-TRIM-Setup.exe](https://github.com/Ntdpz/NZN-TRIM/releases/download/v1.2.1/NZN-TRIM-Setup.exe) | ตัวติดตั้งสำหรับบัญชีผู้ใช้ปัจจุบัน มีทางลัดในเมนู Start และถอนการติดตั้งได้จาก Windows Settings |
 
-อ่าน [บันทึกการเปลี่ยนแปลง v1.2.0](https://github.com/Ntdpz/NZN-TRIM/releases/tag/v1.2.0)
+อ่าน [บันทึกการเปลี่ยนแปลง v1.2.1](https://github.com/Ntdpz/NZN-TRIM/releases/tag/v1.2.1)
 
 ### อัปเดตจากในแอป
 

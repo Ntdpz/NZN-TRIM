@@ -71,7 +71,7 @@ fn previews_video_and_audio_from_a_seek_position() {
     assert!(video.has_audio());
 
     let start = 3.75;
-    let mut player = Playback::start(tools, &video, start);
+    let mut player = Playback::start(tools.clone(), &video, start);
     let mut previous_position = start;
     let mut frames = 0;
     let deadline = Instant::now() + Duration::from_secs(10);
@@ -95,6 +95,36 @@ fn previews_video_and_audio_from_a_seek_position() {
         thread::sleep(Duration::from_millis(10));
     }
     assert!(frames >= 15, "only {frames} frames were displayed");
+
+    let mut player = Playback::start(tools, &video, 0.0);
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let update = player.poll().unwrap();
+        assert!(update.warning.is_none(), "{:?}", update.warning);
+        assert!(
+            !update.finished,
+            "playback ended before it could be stopped"
+        );
+        if update.frame.is_some() {
+            break;
+        }
+        assert!(Instant::now() < deadline, "no frame before stopping");
+        thread::sleep(Duration::from_millis(10));
+    }
+    let started = Instant::now();
+    let stopping = player.stop();
+    let returned = started.elapsed();
+    while !stopping.is_finished() {
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "workers did not stop"
+        );
+        thread::sleep(Duration::from_millis(5));
+    }
+    println!(
+        "Playback stop returned in {returned:?}; cleanup finished in {:?}",
+        started.elapsed()
+    );
 }
 
 fn ffprobe(path: &Path) -> Value {

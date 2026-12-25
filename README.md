@@ -39,10 +39,10 @@ Open the [latest stable release](https://github.com/Ntdpz/NZN-TRIM/releases/late
 
 | Download | How it runs |
 | --- | --- |
-| [NZN-TRIM.exe](https://github.com/Ntdpz/NZN-TRIM/releases/download/v1.2.0/NZN-TRIM.exe) | Single-file portable build. Open it directly. The embedded media tools unpack to a temporary folder and are removed on normal exit. |
-| [NZN-TRIM-Setup.exe](https://github.com/Ntdpz/NZN-TRIM/releases/download/v1.2.0/NZN-TRIM-Setup.exe) | Per-user installer with a Start menu shortcut and uninstall support in Windows Settings. |
+| [NZN-TRIM.exe](https://github.com/Ntdpz/NZN-TRIM/releases/download/v1.2.1/NZN-TRIM.exe) | Single-file portable build. Open it directly. The embedded media tools unpack to a temporary folder and are removed on normal exit. |
+| [NZN-TRIM-Setup.exe](https://github.com/Ntdpz/NZN-TRIM/releases/download/v1.2.1/NZN-TRIM-Setup.exe) | Per-user installer with a Start menu shortcut and uninstall support in Windows Settings. |
 
-See the [v1.2.0 release notes](https://github.com/Ntdpz/NZN-TRIM/releases/tag/v1.2.0) or check the [latest release](https://github.com/Ntdpz/NZN-TRIM/releases/latest).
+See the [v1.2.1 release notes](https://github.com/Ntdpz/NZN-TRIM/releases/tag/v1.2.1) or check the [latest release](https://github.com/Ntdpz/NZN-TRIM/releases/latest).
 
 ### Updating from the app
 

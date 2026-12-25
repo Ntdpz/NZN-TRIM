@@ -18,7 +18,7 @@ use nzn_trim::{
     core::{CANCELLED, Worker},
     media::{
         Tools, extension,
-        playback::{self, Playback},
+        playback::{self, Playback, StoppingPlayback},
     },
     models::{Exported, Range, Video},
     utils::{parse_time, size, time},
@@ -58,6 +58,8 @@ pub struct App {
     importing: Option<Worker<Video>>,
     preview: Option<Worker<image::RgbaImage>>,
     playback: Option<Playback>,
+    stopping_playback: Option<StoppingPlayback>,
+    resume_playback: bool,
     pending_preview: Option<Instant>,
     frame: Option<TextureHandle>,
     preview_error: Option<String>,
@@ -91,6 +93,8 @@ impl App {
             importing: None,
             preview: None,
             playback: None,
+            stopping_playback: None,
+            resume_playback: false,
             pending_preview: None,
             frame: None,
             preview_error: None,
@@ -113,7 +117,7 @@ impl App {
     }
 
     fn open_dialog(&mut self, ctx: &Context) {
-        self.playback = None;
+        self.stop_playback(ctx);
         if let Some(path) = rfd::FileDialog::new()
             .add_filter("MP4 and MOV videos", &["mp4", "mov"])
             .pick_file()
@@ -136,7 +140,7 @@ impl App {
         if let Some(preview) = &self.preview {
             preview.cancel();
         }
-        self.playback = None;
+        self.stop_playback(ctx);
         self.pending_preview = None;
         self.status = None;
         let wake = ctx.clone();
@@ -147,7 +151,7 @@ impl App {
     }
 
     fn request_preview(&mut self, ctx: &Context) {
-        self.playback = None;
+        self.stop_playback(ctx);
         if let Some(worker) = &self.preview {
             worker.cancel();
         }
@@ -156,8 +160,17 @@ impl App {
         ctx.request_repaint_after(PREVIEW_DEBOUNCE);
     }
 
+    fn stop_playback(&mut self, ctx: &Context) {
+        self.resume_playback = false;
+        if let Some(playback) = self.playback.take() {
+            self.stopping_playback = Some(playback.stop());
+            ctx.request_repaint();
+        }
+    }
+
     fn toggle_playback(&mut self, ctx: &Context) {
-        if self.playback.take().is_some() {
+        if self.playback.is_some() || self.resume_playback {
+            self.stop_playback(ctx);
             return;
         }
         if self.importing.is_some() || self.export.is_some() {
@@ -172,6 +185,10 @@ impl App {
         self.pending_preview = None;
         self.preview_error = None;
         self.status = None;
+        if self.stopping_playback.is_some() {
+            self.resume_playback = true;
+            return;
+        }
         self.playback = Some(Playback::start(tools.clone(), video, self.seek));
         ctx.request_repaint();
     }
@@ -184,7 +201,50 @@ impl App {
         }
     }
 
+    fn poll_playback_cleanup(&mut self, ctx: &Context) {
+        if let Some(stopping) = &self.stopping_playback {
+            if stopping.is_finished() {
+                self.stopping_playback = None;
+                if std::mem::take(&mut self.resume_playback) {
+                    self.toggle_playback(ctx);
+                }
+            } else {
+                ctx.request_repaint_after(Duration::from_millis(16));
+            }
+        }
+    }
+
+    fn poll_playback(&mut self, ctx: &Context) {
+        let Some(playback) = &mut self.playback else {
+            return;
+        };
+        match playback.poll() {
+            Ok(update) => {
+                self.seek = update.position;
+                if let Some(rgb) = update.frame {
+                    self.show_frame(
+                        ctx,
+                        ColorImage::from_rgb([playback::WIDTH, playback::HEIGHT], &rgb),
+                    );
+                }
+                if let Some(warning) = update.warning {
+                    self.status = Some((warning, true));
+                }
+                if update.finished {
+                    self.stop_playback(ctx);
+                } else {
+                    ctx.request_repaint_after(Duration::from_millis(16));
+                }
+            }
+            Err(error) => {
+                self.stop_playback(ctx);
+                self.status = Some((error, true));
+            }
+        }
+    }
+
     fn poll(&mut self, ctx: &Context) {
+        self.poll_playback_cleanup(ctx);
         if let Some(result) = self.importing.as_ref().and_then(Worker::poll) {
             self.importing = None;
             match result {
@@ -215,31 +275,7 @@ impl App {
             }
             self.preview = None;
         }
-        if let Some(playback) = &mut self.playback {
-            match playback.poll() {
-                Ok(update) => {
-                    self.seek = update.position;
-                    if let Some(rgb) = update.frame {
-                        self.show_frame(
-                            ctx,
-                            ColorImage::from_rgb([playback::WIDTH, playback::HEIGHT], &rgb),
-                        );
-                    }
-                    if let Some(warning) = update.warning {
-                        self.status = Some((warning, true));
-                    }
-                    if update.finished {
-                        self.playback = None;
-                    } else {
-                        ctx.request_repaint_after(Duration::from_millis(16));
-                    }
-                }
-                Err(error) => {
-                    self.playback = None;
-                    self.status = Some((error, true));
-                }
-            }
-        }
+        self.poll_playback(ctx);
         if let Some(when) = self.pending_preview
             && self.preview.is_none()
         {
@@ -297,18 +333,7 @@ impl App {
     }
 
     fn read_times(&mut self, total: f64, ctx: &Context, seek_end: bool) {
-        let checked = parse_time(&self.start)
-            .zip(parse_time(&self.end))
-            .ok_or_else(|| "Enter seconds or a time like 00:01:23.456.".to_owned())
-            .and_then(|(start, end)| {
-                // The displayed duration is rounded to milliseconds.
-                let end = if self.end.trim() == time(total) {
-                    total
-                } else {
-                    end
-                };
-                Range { start, end }.validate(total)
-            });
+        let checked = read_trim_range(&self.start, &self.end, self.range, total);
         match checked {
             Ok(range) => {
                 if self.range.start != range.start || self.range.end != range.end {
@@ -322,14 +347,18 @@ impl App {
         }
     }
 
+    fn exportable_video(&self) -> Option<&Video> {
+        if self.range_error.is_some() || self.export.is_some() || self.importing.is_some() {
+            return None;
+        }
+        self.video.as_ref()
+    }
+
     fn export_dialog(&mut self, ctx: &Context) {
-        let Some(video) = self.video.clone() else {
+        let Some(video) = self.exportable_video().cloned() else {
             return;
         };
-        if self.range_error.is_some() || self.export.is_some() || self.importing.is_some() {
-            return;
-        }
-        self.playback = None;
+        self.stop_playback(ctx);
         let ext = extension(&video.path).unwrap_or("mp4");
         let stem = video.path.file_stem().unwrap_or_default().to_string_lossy();
         let mut dialog = rfd::FileDialog::new()
@@ -643,7 +672,7 @@ impl App {
                     self.request_preview(ui.ctx());
                 }
                 ui.horizontal_wrapped(|ui| {
-                    let playing = self.playback.is_some();
+                    let playing = self.playback.is_some() || self.resume_playback;
                     if ui
                         .add_enabled(
                             self.export.is_none() && self.importing.is_none(),
@@ -703,7 +732,7 @@ impl App {
                 ui.horizontal(|ui| {
                     if ui
                         .add_enabled(
-                            self.range_error.is_none() && self.importing.is_none(),
+                            self.exportable_video().is_some(),
                             primary("Export lossless", self.p),
                         )
                         .on_hover_text("Ctrl+E")
@@ -780,6 +809,26 @@ fn color_image(image: &image::RgbaImage) -> ColorImage {
     )
 }
 
+fn read_trim_range(start: &str, end: &str, current: Range, total: f64) -> Result<Range, String> {
+    let (parsed_start, parsed_end) = parse_time(start)
+        .zip(parse_time(end))
+        .ok_or_else(|| "Enter seconds or a time like 00:01:23.456.".to_owned())?;
+    // The displayed timestamps are rounded to milliseconds.
+    let start = if start.trim() == time(current.start) {
+        current.start
+    } else {
+        parsed_start
+    };
+    let end = if end.trim() == time(current.end) {
+        current.end
+    } else if end.trim() == time(total) {
+        total
+    } else {
+        parsed_end
+    };
+    Range { start, end }.validate(total)
+}
+
 fn timestamp(ui: &mut Ui, label: &str, value: &mut String) -> bool {
     let label_widget = ui.label(RichText::new(label).strong());
     ui.add(
@@ -810,5 +859,30 @@ fn display_path(path: &Path) -> String {
         format!(r"\\{unc}")
     } else {
         text.strip_prefix(r"\\?\").unwrap_or(&text).into()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn editing_one_trim_time_keeps_the_other_endpoint_precise() {
+        let current = Range {
+            start: 1.23449,
+            end: 2.34567,
+        };
+        let edited_start = read_trim_range("1.5", &time(current.end), current, 3.0001).unwrap();
+        assert_eq!(edited_start.start, 1.5);
+        assert_eq!(edited_start.end, current.end);
+
+        let edited_end = read_trim_range(&time(current.start), "2.8", current, 3.0001).unwrap();
+        assert_eq!(edited_end.start, current.start);
+        assert_eq!(edited_end.end, 2.8);
+
+        let total = 3.0001;
+        let full_end = read_trim_range("1.5", &time(total), current, total).unwrap();
+        assert_eq!(full_end.end, total);
+        assert!(read_trim_range("bad", "2.8", current, total).is_err());
     }
 }
