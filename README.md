@@ -1,12 +1,41 @@
-<p align="center">
-  <img src="assets/nzn-trim-owl-256.png" alt="NZN-TRIM geometric owl logo" width="112">
-</p>
+<div align="center">
+  <p><strong>English</strong> · <a href="README.th.md" lang="th">ภาษาไทย</a></p>
+  <img src="assets/cover.png" alt="NZN-TRIM owl logo beside the app's video preview and trim timeline" width="100%">
+  <h1>NZN-TRIM</h1>
+  <p><strong>Trim MP4 and MOV files offline on Windows without re-encoding.</strong></p>
+  <p>
+    <a href="https://github.com/Ntdpz/NZN-TRIM/releases/latest"><img src="https://img.shields.io/github/v/release/Ntdpz/NZN-TRIM?style=for-the-badge&amp;label=Version&amp;color=ff6b6b" alt="Latest version"></a>
+    <a href="https://github.com/Ntdpz/NZN-TRIM/releases"><img src="https://img.shields.io/github/downloads/Ntdpz/NZN-TRIM/total?style=for-the-badge&amp;label=Downloads&amp;color=1dd1a1" alt="Total downloads"></a>
+    <img src="https://img.shields.io/badge/Free-100%25_Open_Source-48dbfb?style=for-the-badge" alt="Free and open source">
+  </p>
+  <br>
+  <a href="https://github.com/Ntdpz/NZN-TRIM/releases/latest"><img src="assets/btn-download-nzn.png" height="80" alt="Download the latest version"></a>
+  <p><sub>Windows 10/11 x64 · <a href="https://github.com/Ntdpz/NZN-TRIM/releases">All releases</a></sub></p>
+</div>
 
-# NZN-TRIM
+---
 
-NZN-TRIM is an MIT-licensed Windows app for trimming MP4 and MOV recordings offline. Preview and mark the part you want to keep, then export it with FFmpeg stream copy. NZN-TRIM is designed for large recordings such as GoPro footage.
+## Screenshots
 
-## Download v1.2.0 for Windows 10/11 x64
+<div align="center">
+  <a href="assets/screen-1.png"><img src="assets/screen-1.png" width="240" alt="Start screen with the drop area and Open video button"></a>
+  <a href="assets/screen-2.png"><img src="assets/screen-2.png" width="240" alt="Video preview with the selected trim range on the timeline"></a>
+  <a href="assets/screen-3.png"><img src="assets/screen-3.png" width="240" alt="Completed lossless export showing the measured clip duration"></a>
+</div>
+
+---
+
+## Features
+
+- **Preview and trim large recordings.** Open H.264 or HEVC video in MP4 or MOV, including large GoPro files. Preview with sound and set the range with timeline handles or timestamps.
+- **Preserve encoded quality.** FFmpeg copies the original video and compatible audio streams. The app reports export progress, supports cancellation, and saves the result to a new file.
+- **Work offline.** Import, preview, and export run locally. The app contacts GitHub when you request an update check.
+
+---
+
+## Download and install
+
+Open the [latest stable release](https://github.com/Ntdpz/NZN-TRIM/releases/latest), expand **Assets**, and choose a build for Windows 10/11 x64. Both downloads include FFmpeg and FFprobe.
 
 | Download | How it runs |
 | --- | --- |
@@ -20,10 +49,6 @@ See the [v1.2.0 release notes](https://github.com/Ntdpz/NZN-TRIM/releases/tag/v1
 Choose **Check for updates → Update & restart**. NZN-TRIM downloads and verifies the stable GitHub Release, waits for any active import or export, then updates the current installation and reopens. Save any trim work first. Portable updates need write access to the folder containing the executable.
 
 If your version has no **Check for updates** button, install a release that includes it once to enable future in-app updates.
-
-## Screenshot
-
-![NZN-TRIM v1.2.0 in the amber dark theme, showing the video drop area and Open video button](docs/NZN-TRIM-preview.png)
 
 ## Quick start
 
@@ -139,3 +164,14 @@ To submit a pull request, build from source, run the checks in [Verify](#verify)
 ## License
 
 NZN-TRIM's source code is available under the [MIT License](LICENSE). Bundled tools, dependencies and fonts are covered by their respective licenses. [Third-party notices](THIRD-PARTY-NOTICES.md)
+
+---
+
+<div align="center">
+  <br>
+  <a href="https://github.com/Ntdpz"><img src="assets/signature-nzn.png" height="65" alt="Created by NZN"></a>
+  <p>
+    <strong>Developed by NZN</strong><br>
+    <sub><a href="https://github.com/Ntdpz?tab=repositories">More NZN projects</a> · <a href="LICENSE">MIT License</a></sub>
+  </p>
+</div>
